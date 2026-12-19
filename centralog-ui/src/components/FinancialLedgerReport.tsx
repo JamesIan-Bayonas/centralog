@@ -72,7 +72,7 @@ export const FinancialLedgerReport: React.FC = () => {
     return filteredRows.reduce(
       (acc, r) => ({
         filteredCost: acc.filteredCost + r.historicalCost,
-        filteredBookValue: acc.filteredBookValue + r.currentBookValue,
+        filteredBookValue: acc.filteredBookValue + (/^(disposed|5)$/i.test(r.currentStatus) ? 0 : r.currentBookValue),
       }),
       { filteredCost: 0, filteredBookValue: 0 }
     );
@@ -251,6 +251,7 @@ export const FinancialLedgerReport: React.FC = () => {
             </div>
             <div className="report-summary-value mono">
               ₱{filteredBookValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <small style={{ display: "block", fontSize: 12 }}>Excludes disposed assets</small>
             </div>
           </div>
         </div>

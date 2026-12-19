@@ -43,7 +43,8 @@ namespace CentraLog.Infrastructure.Services
             // procurement total. Depreciated book value is time-dependent and belongs in
             // the financial ledger; using it here made an unchanged inventory appear to
             // have a different price when users opened the dashboard at different times.
-            decimal totalRecordedSystemValue = assets.Sum(asset => asset.ProcurementCost);
+            decimal totalRecordedSystemValue = assets.Where(asset => asset.LifecycleState != LifecycleState.Disposed)
+                .Sum(asset => asset.ProcurementCost);
 
             var distribution = assets
                 .GroupBy(a => a.CategoryTag)
@@ -381,7 +382,8 @@ namespace CentraLog.Infrastructure.Services
                 decimal accumulatedDepreciation = asset.ProcurementCost - currentBookValue;
 
                 report.TotalHistoricalCost += asset.ProcurementCost;
-                report.TotalCurrentBookValue += currentBookValue;
+                if (asset.LifecycleState != LifecycleState.Disposed)
+                    report.TotalCurrentBookValue += currentBookValue;
 
                 report.Rows.Add(new LedgerAssetRowDto
                 {
