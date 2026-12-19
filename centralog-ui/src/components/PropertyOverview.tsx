@@ -336,10 +336,10 @@ export const PropertyOverview: React.FC<PropertyOverviewProps> = ({ assetId, onB
                 <ClipboardCheck size={18} style={{ color: 'var(--clr-warning)' }} />
               </button>
 
-              <button type="button" onClick={handleToggleQueue} className={`property-action-tile ${asset.isStickerQueued ? 'is-queued' : ''}`} aria-pressed={asset.isStickerQueued}>
+              <button type="button" disabled={asset.lifecycleState === 5} onClick={handleToggleQueue} className={`property-action-tile ${asset.isStickerQueued ? 'is-queued' : ''}`} aria-pressed={asset.isStickerQueued}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: '13px' }}>{asset.isStickerQueued ? 'Queued for Printing' : 'Add To My Sticker Queue'}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Add to my sticker queue for printing</div>
+                  <div style={{ fontWeight: 600, fontSize: '13px' }}>{asset.lifecycleState === 5 ? 'Disposed' : asset.isStickerQueued ? 'Queued for Printing' : 'Add To My Sticker Queue'}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{asset.lifecycleState === 5 ? 'Printing unavailable' : 'Add to my sticker queue for printing'}</div>
                 </div>
                 <Tag size={18} style={{ color: 'var(--accent)' }} />
               </button>

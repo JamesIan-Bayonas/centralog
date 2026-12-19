@@ -198,6 +198,7 @@ namespace CentraLog.Infrastructure.Services
                     var timestamp = DateTime.UtcNow;
 
                     asset.LifecycleState = LifecycleState.Disposed;
+                    asset.IsStickerQueued = false;
                     asset.SalvageValue = dto.ScrapRecoveryValue;
                     asset.UpdatedAt = timestamp;
 
@@ -582,6 +583,9 @@ namespace CentraLog.Infrastructure.Services
             var asset = await _context.Assets.FirstOrDefaultAsync(a => a.Id == assetId, cancellationToken);
             if (asset == null) throw new KeyNotFoundException($"Property ID #{assetId} missing.");
 
+            if (asset.LifecycleState == LifecycleState.Disposed)
+                throw new InvalidOperationException("Disposed assets cannot be queued for printing.");
+
             asset.IsStickerQueued = !asset.IsStickerQueued;
             asset.UpdatedAt = DateTime.UtcNow;
 
@@ -592,7 +596,7 @@ namespace CentraLog.Infrastructure.Services
         public async Task<List<Asset>> GetStickerQueueAsync(CancellationToken cancellationToken = default)
         {
             return await _context.Assets
-                .Where(a => a.IsStickerQueued)
+                .Where(a => a.IsStickerQueued && a.LifecycleState != LifecycleState.Disposed)
                 .ToListAsync(cancellationToken);
         }
 

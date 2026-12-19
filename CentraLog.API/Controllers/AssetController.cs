@@ -337,6 +337,7 @@ namespace CentraLog.API.Controllers
                 return Ok(new { isStickerQueued = isQueued, message = $"Property #{id} {status} sticker print queue." });
             }
             catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
         }
 
         [HttpGet("sticker-queue")]
