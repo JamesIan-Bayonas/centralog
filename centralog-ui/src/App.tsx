@@ -1,10 +1,18 @@
 // centralog-ui/src/App.tsx
 
+function overdueDuration(value: string) {
+  const due = new Date(value)
+  const hours = Math.max(0, Math.floor((Date.now() - due.getTime()) / 3600000))
+  return ' · Service due ' + due.toLocaleString() + ' · ' +
+    (hours < 1 ? 'Less than 1 hour' : Math.floor(hours / 24) + 'd ' + hours % 24 + 'h') + ' overdue'
+}
+
+import { roomLabel, custodianLabel } from './services/assetLabels';
 import { useState, useEffect, useRef } from 'react';
 import { api, assetApiEnriched, type Asset, type DashboardSummary, type PagedResult } from './services/api';
 import { useAuth } from './context/AuthContext';
 import { LoginPortal } from './components/LoginPortal'; 
-import { Search, ShieldAlert, CheckCircle, RotateCw, PackageCheck, Package, Trash2, Layers, MapPin, Hash, DollarSign, ArrowLeftRight, Wrench, LogOut, UserCheck, Upload, Image as ImageIcon, X, RotateCcw, Tag, ClipboardList, Menu, LayoutDashboard, Sun, Moon, Leaf } from 'lucide-react';
+import { Search, ShieldAlert, CheckCircle, RotateCw, PackageCheck, Package, Trash2, Layers, MapPin, Hash, PhilippinePeso, ArrowLeftRight, Wrench, LogOut, UserCheck, Upload, Image as ImageIcon, X, RotateCcw, Tag, ClipboardList, Menu, LayoutDashboard, Sun, Moon, Leaf } from 'lucide-react';
 import { CentraLogMark } from './components/CentraLogMark';
 import './App.css';
 import { AssetDetailSidebar } from './components/AssetDetailSidebar';
@@ -27,7 +35,10 @@ function App() {
     setCurrentTheme(theme);
     localStorage.setItem('cl_theme', theme);
   };
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [summary, setSummary] = useState<(DashboardSummary & {
+    urgentAssets?: { assetId: number; name: string; reason: string; dueUtc: string | null }[]
+  }) | null>(null);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
@@ -100,18 +111,33 @@ function App() {
     }
   };
 
-  const loadAssetsList = async (search = '') => {
+  const [statusFilter, setStatusFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [matches, setMatches] = useState(0);
+  const requestNumber = useRef(0);
+  const loadAssetsList = async (search = '', status = statusFilter, category = categoryFilter, pageNumber = 1) => {
     if (!isAuthenticated) return;
+    const request = ++requestNumber.current;
     setLoading(true);
     try {
       const response = await api.get<PagedResult<Asset>>('/assets/search', {
-        params: { searchTerm: search, pageNumber: 1, pageSize: 20 }
+        params: { searchTerm: search.trim(), lifecycleState: status || undefined, categoryTag: category || undefined, pageNumber, pageSize: 20 }
       });
+      if (request !== requestNumber.current) return;
+      setPage(pageNumber);
+      setPages(response.data.totalPages || 1);
+      setMatches(response.data.totalCount ?? response.data.items.length);
       setAssets(response.data.items);
     } catch (error) {
+      if (request !== requestNumber.current) return;
+      setAssets([]);
+      setPages(1);
+      setActionFeedback('Could not load inventory. Try refreshing.');
       console.error('Inventory tracking feed connection error:', error);
     } finally {
-      setLoading(false);
+      if (request === requestNumber.current) setLoading(false);
     }
   };
 
@@ -262,12 +288,13 @@ function App() {
     window.print();
   };
 
-  const getStatusBadge = (state: number, flagged: boolean, isTemporary?: boolean) => {
-    if (flagged) return <span className="status-badge status-danger">Urgent Alert</span>;
+  const getStatusBadge = (state: number, flagged: boolean, isTemporary?: boolean): React.ReactNode => {
+    if (flagged && state !== 5) return <>{getStatusBadge(state, false)} <span className="status-badge status-danger">Urgent Alert</span></>;
     if (isTemporary) return <span className="status-badge status-warning" style={{ border: '1px dashed var(--clr-warning)' }}>Sandbox (Auto-Clears)</span>;
     switch (state) {
-      case 2: return <span className="status-badge status-success">Active Fleet</span>;
+      case 2: return <span className="status-badge status-success">Active</span>;
       case 3: return <span className="status-badge status-warning">In Repair Loop</span>;
+      case 4: return <span className="status-badge status-neutral">Fully Depreciated</span>;
       case 5: return <span className="status-badge status-danger">Disposed</span>;
       default: return <span className="status-badge status-neutral">Procured</span>;
     }
@@ -340,7 +367,7 @@ function App() {
                 className={`workspace-nav-button ${accountantTab === 'ledger' ? 'is-active' : ''}`}
                 aria-current={accountantTab === 'ledger' ? 'page' : undefined}
               >
-                <DollarSign size={17} aria-hidden="true" /> Financial ledger
+                <PhilippinePeso size={17} aria-hidden="true" /> Financial ledger
               </button>
             )}
             {hasClearance(['Accountant', 'SystemAdmin']) && (
@@ -414,16 +441,26 @@ function App() {
                 <div className="stat-icon-wrapper"><CheckCircle size={24} aria-hidden="true" /></div>
               </div>
               <div className="stat-card stat-card-maintenance">
-                <div className="stat-info"><span className="stat-label">In maintenance</span><span className="stat-number">{summary.inMaintenanceCount.toLocaleString()}</span></div>
+                <div className="stat-info"><span className="stat-label">In Repair Loop</span><span className="stat-number">{summary.inMaintenanceCount.toLocaleString()}</span></div>
                 <div className="stat-icon-wrapper"><Wrench size={24} aria-hidden="true" /></div>
               </div>
-              <div className="stat-card stat-card-alert">
+              <button type="button" className="stat-card stat-card-alert" aria-expanded={alertsOpen} aria-controls="urgent-assets" onClick={() => setAlertsOpen(!alertsOpen)}>
                 <div className="stat-info"><span className="stat-label">Urgent alerts</span><span className="stat-number">{summary.urgentAlertCount.toLocaleString()}</span></div>
                 <div className="stat-icon-wrapper"><ShieldAlert size={24} aria-hidden="true" /></div>
+              </button>
+              <div id="urgent-assets" hidden={!alertsOpen}>
+                <strong>Urgent alerts</strong>
+                {!summary.urgentAssets ? <p>Alert details require the updated API.</p> :
+                  !summary.urgentAssets.length ? <p>No urgent assets.</p> :
+                  <ul>{summary.urgentAssets.map(item => (
+                    <li key={item.assetId}>#{item.assetId} {item.name} - {item.reason}
+                      {item.dueUtc ? overdueDuration(item.dueUtc) : ' · Flagged without a past due date'}
+                    </li>
+                  ))}</ul>}
               </div>
               <div className="stat-card stat-card-value">
                 <div className="stat-info"><span className="stat-label">Total asset value</span><span className="stat-number">₱{summary.totalSystemValue.toLocaleString()}</span></div>
-                <div className="stat-icon-wrapper"><DollarSign size={24} aria-hidden="true" /></div>
+                <div className="stat-icon-wrapper"><PhilippinePeso size={24} aria-hidden="true" /></div>
               </div>
             </section>
           )}
@@ -728,6 +765,42 @@ function App() {
               )}
             </form>
           </section>
+          <div className="inventory-filters no-print" role="group" aria-label="Inventory filters">
+            <label>Status
+              <select value={statusFilter} onChange={e => {
+                setStatusFilter(e.target.value);
+                loadAssetsList(searchTerm, e.target.value);
+              }}>
+                <option value="">All statuses</option>
+                <option value="1">Procured</option>
+                <option value="2">Active</option>
+                <option value="3">In Repair Loop</option>
+                <option value="4">Fully Depreciated</option>
+                <option value="5">Disposed</option>
+              </select>
+            </label>
+            <label>Inventory category
+              <select value={categoryFilter} onChange={e => {
+                setCategoryFilter(e.target.value);
+                loadAssetsList(searchTerm, statusFilter, e.target.value);
+              }}>
+                <option value="">All categories</option>
+                {categorySuggestions.map(tag => <option key={tag}>{tag}</option>)}
+              </select>
+            </label>
+            <button type="button" className="action-button secondary" disabled={!statusFilter && !categoryFilter && !searchTerm}
+              onClick={() => {
+                setSearchTerm(''); setCategoryFilter(''); setStatusFilter('');
+                loadAssetsList('', '', '');
+              }}>Clear filters</button>
+            {pages > 1 && <>
+              <button type="button" className="action-button secondary" disabled={loading || page <= 1}
+                onClick={() => loadAssetsList(searchTerm, statusFilter, categoryFilter, page - 1)}>Previous</button>
+              <span role="status">Page {page} of {pages} · {matches} matches</span>
+              <button type="button" className="action-button secondary" disabled={loading || page >= pages}
+                onClick={() => loadAssetsList(searchTerm, statusFilter, categoryFilter, page + 1)}>Next</button>
+            </>}
+          </div>
           {selectedAssets.length > 0 && user?.roleName !== 'Accountant' && (
             <div className="inventory-selection" role="status">
               <div><strong>{selectedAssets.length} {selectedAssets.length === 1 ? 'asset' : 'assets'} selected</strong><span>Selection stays active across searches.</span></div>
@@ -787,7 +860,7 @@ function App() {
                       <td>
                         <div className="asset-meta-cell">
                           <button type="button" className="asset-name-button" onClick={(e) => { e.stopPropagation(); setActiveInspectedAsset(asset); }}>{asset.name}</button>
-                          <span className="asset-secondary-tag">Custodian #{asset.custodianId}</span>
+                          <span className="asset-secondary-tag">{custodianLabel(asset.custodianId)}</span>
                         </div>
                       </td>
                       <td>
@@ -803,7 +876,7 @@ function App() {
                         </button>
                       </td>
                       <td className="price-text mono">₱{asset.procurementCost.toLocaleString()}</td>
-                      <td><span className="location-text mono">Room #{asset.roomId}</span></td>
+                      <td><span className="location-text mono">{roomLabel(asset.roomId)}</span></td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <div className="inventory-status-actions">
                           {getStatusBadge(asset.lifecycleState, asset.isMaintenanceFlagged)}

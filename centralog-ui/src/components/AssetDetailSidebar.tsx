@@ -1,3 +1,4 @@
+import { roomLabel, custodianLabel } from '../services/assetLabels';
 // centralog-ui/src/components/AssetDetailSidebar.tsx
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -211,11 +212,11 @@ export const AssetDetailSidebar: React.FC<AssetDetailSidebarProps> = ({
           <div className="asset-drawer-facts">
             <div style={{ background: 'var(--surface-raised)', padding: '12px', borderRadius: '6px', border: '1px solid var(--border)' }}>
               <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginBottom: '4px' }}>ROOM</div>
-              <span className="mono" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Room #{asset.roomId}</span>
+              <span className="mono" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{roomLabel(asset.roomId)}</span>
             </div>
             <div style={{ background: 'var(--surface-raised)', padding: '12px', borderRadius: '6px', border: '1px solid var(--border)' }}>
               <div style={{ color: 'var(--text-muted)', fontSize: '11px', marginBottom: '4px' }}>CUSTODIAN</div>
-              <span className="mono" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Custodian #{asset.custodianId}</span>
+              <span className="mono" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{custodianLabel(asset.custodianId)}</span>
             </div>
           </div>
         </div>

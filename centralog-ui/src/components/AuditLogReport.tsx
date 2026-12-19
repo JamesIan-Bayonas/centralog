@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ClipboardList, ShieldAlert } from 'lucide-react';
 import { assetApiEnriched, type AuditLogEntryDto } from '../services/api';
-import { formatAuditTimestamp } from '../services/auditTimestamp';
+import { auditCells, auditCsv } from '../services/auditCsv';
+import { auditDay } from '../services/auditTimestamp';
 import { useAuth } from '../context/AuthContext';
 import './Reports.css';
 
@@ -11,6 +12,9 @@ export const AuditLogReport = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [assetSearch, setAssetSearch] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [operator, setOperator] = useState('');
   const assetSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -47,10 +51,22 @@ export const AuditLogReport = () => {
   const query = assetSearch.trim().toLowerCase();
   const idQuery = query.replace(/^#/, '');
   const searchById = /^\d+$/.test(idQuery);
-  const matchingEntries = query ? entries.filter(entry => searchById
-    ? String(entry.assetId) === idQuery
-    : entry.assetName.toLowerCase().includes(query)
-  ) : entries;
+  const filtering = Boolean(query || from || to || operator);
+  const invalidRange = Boolean(from && to && from > to);
+  const matchingEntries = entries.filter(entry => {
+    if (operator && entry.operatorUsername !== operator) return false;
+    const day = auditDay(entry.timestamp);
+    if ((from && day < from) || (to && day > to)) return false;
+    return searchById ? String(entry.assetId) === idQuery : entry.assetName.toLowerCase().includes(query);
+  });
+  const exportCsv = () => {
+    const url = URL.createObjectURL(new Blob([auditCsv(matchingEntries)], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'centralog-audit.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   return (
     <section className="audit-report" aria-labelledby="audit-report-title">
@@ -62,7 +78,7 @@ export const AuditLogReport = () => {
           <p>Read-only history of asset changes, custodian handoffs, and room relocations.</p>
         </div>
         <span className="audit-count" role="status">
-          {query ? `${matchingEntries.length} of ` : ''}{entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+          {filtering ? `${matchingEntries.length} of ` : ''}{entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
       </div>
 
@@ -80,10 +96,24 @@ export const AuditLogReport = () => {
               onChange={event => setAssetSearch(event.target.value)}
             />
           </div>
-          <button type="button" className="report-button" disabled={!assetSearch} onClick={() => {
-            setAssetSearch('');
+          <label className="report-filter-field">From
+            <input type="date" value={from} max={to} onChange={e => setFrom(e.target.value)} />
+          </label>
+          <label className="report-filter-field">Through
+            <input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} />
+          </label>
+          <label className="report-filter-field">Performed by
+            <select value={operator} onChange={e => setOperator(e.target.value)}>
+              <option value="">All users</option>
+              {[...new Set(entries.map(entry => entry.operatorUsername))].sort().map(name => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          {invalidRange && <span role="alert">The end date must be on or after the start date.</span>}
+          <button type="button" className="report-button" disabled={!matchingEntries.length} onClick={exportCsv}>Export CSV</button>
+          <button type="button" className="report-button" disabled={!filtering} onClick={() => {
+            setFrom(''); setTo(''); setOperator(''); setAssetSearch('');
             assetSearchRef.current?.focus();
-          }}>Clear search</button>
+          }}>{from || to || operator ? 'Clear filters' : 'Clear search'}</button>
         </div>
       )}
 
@@ -102,22 +132,20 @@ export const AuditLogReport = () => {
           </thead>
           <tbody>
             {matchingEntries.length > 0 ? matchingEntries.map((entry) => {
-              const custodianChanged = entry.oldCustodianId !== entry.newCustodianId;
-              const roomChanged = entry.oldRoomId !== entry.newRoomId;
-
+              const [time, , summary, custodian, room, username] = auditCells(entry);
               return (
                 <tr key={entry.logId}>
-                  <td className="mono">{formatAuditTimestamp(entry.timestamp)}</td>
+                  <td className="mono">{time}</td>
                   <td><strong>#{entry.assetId}</strong> {entry.assetName}</td>
-                  <td>{entry.changeSummary}</td>
-                  <td>{custodianChanged ? `${entry.oldCustodianName} → ${entry.newCustodianName}` : '—'}</td>
-                  <td>{roomChanged ? `${entry.oldRoomName} → ${entry.newRoomName}` : '—'}</td>
-                  <td>{entry.operatorUsername}</td>
+                  <td>{summary}</td>
+                  <td>{custodian}</td>
+                  <td>{room}</td>
+                  <td>{username}</td>
                 </tr>
               );
             }) : (
               <tr><td colSpan={6} className="empty-state-cell">
-                {query ? 'No audit entries match this asset search.' : 'No audited asset changes have been recorded yet.'}
+                {from || to || operator ? 'No audit entries match these filters.' : query ? 'No audit entries match this asset search.' : 'No audited asset changes have been recorded yet.'}
               </td></tr>
             )}
           </tbody>

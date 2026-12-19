@@ -3,8 +3,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { assetApiEnriched, type DepreciationLedgerReportDto, type LedgerAssetRowDto } from '../services/api';
 import { useAuth } from '../context/AuthContext';
-import { Printer, ShieldAlert, DollarSign, Download, Filter, RotateCcw } from 'lucide-react';
+import { Printer, ShieldAlert, PhilippinePeso, Download, Filter, RotateCcw } from 'lucide-react';
 import './Reports.css';
+
+function ledgerStatus(status: string) {
+  const labels: Record<string, string> = {
+    '1': 'Procured', '2': 'Active', '3': 'In Repair Loop', '4': 'Fully Depreciated', '5': 'Disposed',
+    procured: 'Procured', active: 'Active', inmaintenance: 'In Repair Loop', depreciated: 'Fully Depreciated', disposed: 'Disposed'
+  };
+  return labels[String(status).toLowerCase()] ?? status;
+}
 
 export const FinancialLedgerReport: React.FC = () => {
   const { hasClearance } = useAuth();
@@ -50,14 +58,7 @@ export const FinancialLedgerReport: React.FC = () => {
     if (!report?.rows) return [];
 
     return report.rows.filter((row: LedgerAssetRowDto) => {
-      const rawStatus = (row.currentStatus || '').toLowerCase();
-      
-      const matchesStatus =
-        selectedStatus === 'ALL' ||
-        (selectedStatus === 'InMaintenance' && (rawStatus === 'inmaintenance' || rawStatus === '3')) ||
-        (selectedStatus === 'Active' && (rawStatus === 'active' || rawStatus === '2')) ||
-        (selectedStatus === 'Procured' && (rawStatus === 'procured' || rawStatus === '1')) ||
-        (selectedStatus === 'Disposed' && (rawStatus === 'disposed' || rawStatus === '5'));
+      const matchesStatus = selectedStatus === 'ALL' || ledgerStatus(row.currentStatus) === ledgerStatus(selectedStatus);
 
       const matchesClassification =
         selectedClassification === 'ALL' ||
@@ -72,7 +73,7 @@ export const FinancialLedgerReport: React.FC = () => {
     return filteredRows.reduce(
       (acc, r) => ({
         filteredCost: acc.filteredCost + r.historicalCost,
-        filteredBookValue: acc.filteredBookValue + r.currentBookValue,
+        filteredBookValue: acc.filteredBookValue + (ledgerStatus(r.currentStatus) === 'Disposed' ? 0 : r.currentBookValue),
       }),
       { filteredCost: 0, filteredBookValue: 0 }
     );
@@ -106,7 +107,7 @@ export const FinancialLedgerReport: React.FC = () => {
       r.assetId,
       `"${r.assetName.replace(/"/g, '""')}"`,
       `"${r.categoryTag.replace(/"/g, '""')}"`,
-      `"${r.currentStatus === 'InMaintenance' ? 'In Repair Loop' : r.currentStatus}"`,
+      `"${ledgerStatus(r.currentStatus)}"`,
       `"${r.depreciationMethod}"`,
       r.historicalCost.toFixed(2),
       r.accumulatedDepreciation.toFixed(2),
@@ -188,9 +189,10 @@ export const FinancialLedgerReport: React.FC = () => {
             >
               <option value="ALL">All Statuses</option>
               <option value="InMaintenance">In Repair Loop</option>
-              <option value="Active">Active Fleet</option>
+              <option value="Active">Active</option>
               <option value="Procured">Procured</option>
-              <option value="Disposed">Disposed / Retired</option>
+              <option value="Depreciated">Fully Depreciated</option>
+              <option value="Disposed">Disposed</option>
             </select>
           </div>
 
@@ -229,7 +231,7 @@ export const FinancialLedgerReport: React.FC = () => {
       <div className="report-summary">
         <div className="report-summary-card">
           <div className="report-summary-icon">
-            <DollarSign size={23} aria-hidden="true" />
+            <PhilippinePeso size={23} aria-hidden="true" />
           </div>
           <div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
@@ -243,7 +245,7 @@ export const FinancialLedgerReport: React.FC = () => {
 
         <div className="report-summary-card">
           <div className="report-summary-icon">
-            <DollarSign size={23} aria-hidden="true" />
+            <PhilippinePeso size={23} aria-hidden="true" />
           </div>
           <div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
@@ -251,6 +253,7 @@ export const FinancialLedgerReport: React.FC = () => {
             </div>
             <div className="report-summary-value mono">
               ₱{filteredBookValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <small style={{ display: "block", fontSize: 12 }}>Excludes disposed assets</small>
             </div>
           </div>
         </div>
@@ -282,7 +285,8 @@ export const FinancialLedgerReport: React.FC = () => {
               </tr>
             ) : (
               filteredRows.map((row: LedgerAssetRowDto) => {
-                const isRepairLoop = (row.currentStatus || '').toLowerCase() === 'inmaintenance' || row.currentStatus === '3';
+                const status = ledgerStatus(row.currentStatus);
+                const isRepairLoop = status === 'In Repair Loop';
                 return (
                   <tr key={row.assetId} style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-primary)' }} className="ledger-table-row">
                     <td style={{ padding: '14px', fontFamily: 'monospace' }}>#{row.assetId}</td>
@@ -294,7 +298,7 @@ export const FinancialLedgerReport: React.FC = () => {
                     </td>
                     <td style={{ padding: '14px' }}>
                       <span className={`report-status ${isRepairLoop ? 'is-repair' : ''}`}>
-                        {isRepairLoop ? 'In Repair Loop' : row.currentStatus}
+                        {status}
                       </span>
                     </td>
                     <td style={{ padding: '14px', fontSize: '12px' }}>{row.depreciationMethod}</td>
