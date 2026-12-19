@@ -112,7 +112,7 @@ namespace CentraLog.Tests
 
         [Theory]
         [InlineData("Maintenance resolved", "Maintenance resolved")]
-        [InlineData("  ", "Asset record changed")]
+        [InlineData("  ", "Legacy record: change details unavailable")]
         public async Task GetAssetHistory_ReturnsTheRecordedAuditSummary(string recordedSummary, string expectedSummary)
         {
             var options = new DbContextOptionsBuilder<ApplicationDbContext>()
@@ -169,7 +169,7 @@ namespace CentraLog.Tests
 
             var started = Assert.Single((await service.GetAssetHistoryAsync(asset.Id)).TimelineEntries);
             var maintenance = Assert.Single(await context.MaintenanceLogs.ToListAsync());
-            Assert.Equal("Maintenance started", started.ChangeSummary);
+            Assert.Equal("Maintenance started · Status: Active → In Repair Loop", started.ChangeSummary);
             Assert.Equal(maintenance.StartTime, started.Timestamp);
             Assert.Equal(7, started.ModifiedByUserId);
             Assert.Equal(asset.RoomId, started.OldRoomId);
@@ -190,7 +190,7 @@ namespace CentraLog.Tests
 
             var history = (await service.GetAssetHistoryAsync(asset.Id)).TimelineEntries.OrderBy(entry => entry.LogId).ToArray();
             var audit = (await service.GetAuditLogAsync()).OrderBy(entry => entry.LogId).ToArray();
-            Assert.Equal(new[] { "Maintenance started", "Maintenance resolved" }, history.Select(entry => entry.ChangeSummary));
+            Assert.Equal(new[] { "Maintenance started · Status: Active → In Repair Loop", "Maintenance resolved · Status: In Repair Loop → Active" }, history.Select(entry => entry.ChangeSummary));
             Assert.Equal(history.Select(entry => (entry.LogId, entry.ChangeSummary, entry.Timestamp)),
                 audit.Select(entry => (entry.LogId, entry.ChangeSummary, entry.Timestamp)));
             Assert.Equal(maintenance.EndTime!.Value, history[1].Timestamp);

@@ -148,6 +148,7 @@ namespace CentraLog.Infrastructure.Services
                         RepairCost = 0.00m
                     };
 
+                    var previous = asset.LifecycleState;
                     asset.LifecycleState = LifecycleState.InMaintenance;
                     asset.IsMaintenanceFlagged = false;
                     asset.UpdatedAt = timestamp;
@@ -162,7 +163,7 @@ namespace CentraLog.Infrastructure.Services
                         NewCustodianId = asset.CustodianId,
                         ModifiedByUserId = adminUserId,
                         Timestamp = timestamp,
-                        ChangeSummary = "Maintenance started"
+                        ChangeSummary = $"Maintenance started · Status: {StatusLabel(previous)} → In Repair Loop"
                     }, cancellationToken);
                     await _context.SaveChangesAsync(cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
@@ -199,6 +200,7 @@ namespace CentraLog.Infrastructure.Services
 
                     var timestamp = DateTime.UtcNow;
 
+                    var previous = asset.LifecycleState;
                     asset.LifecycleState = LifecycleState.Disposed;
                     asset.IsStickerQueued = false;
                     asset.SalvageValue = dto.ScrapRecoveryValue;
@@ -213,7 +215,7 @@ namespace CentraLog.Infrastructure.Services
                         NewCustodianId = asset.CustodianId,
                         ModifiedByUserId = adminUserId,
                         Timestamp = timestamp,
-                        ChangeSummary = "Asset decommissioned"
+                        ChangeSummary = $"Asset decommissioned · Status: {StatusLabel(previous)} → Disposed"
                     };
 
                     await _context.AuditLogs.AddAsync(auditLog, cancellationToken);
@@ -279,10 +281,10 @@ namespace CentraLog.Infrastructure.Services
                                      log.NewRoomId == 303 ? "Room 303 (Laboratory)" : $"Room #{log.NewRoomId}";
 
                 string oldCustodianName = log.OldCustodianId == 1 ? "Custodian #1 (Systems Lead)" :
-                                          log.OldCustodianId == 2 ? "Custodian #2 (Network Admin)" : $"Handler #{log.OldCustodianId}";
+                                          log.OldCustodianId == 2 ? "Custodian #2 (Network Admin)" : $"Custodian #{log.OldCustodianId}";
 
                 string newCustodianName = log.NewCustodianId == 1 ? "Custodian #1 (Systems Lead)" :
-                                          log.NewCustodianId == 2 ? "Custodian #2 (Network Admin)" : $"Handler #{log.NewCustodianId}";
+                                          log.NewCustodianId == 2 ? "Custodian #2 (Network Admin)" : $"Custodian #{log.NewCustodianId}";
 
                 allUsers.TryGetValue(log.ModifiedByUserId, out var operatorName);
 
@@ -349,8 +351,28 @@ namespace CentraLog.Infrastructure.Services
             }).ToList();
         }
 
-        private static string GetAuditChangeSummary(AuditLog log) =>
-            string.IsNullOrWhiteSpace(log.ChangeSummary) ? "Asset record changed" : log.ChangeSummary;
+        private static string GetAuditChangeSummary(AuditLog log)
+        {
+            var generic = string.IsNullOrWhiteSpace(log.ChangeSummary) || log.ChangeSummary == "Asset record changed";
+            if (!generic && log.ChangeSummary != "Custodian handoff and room relocation")
+                return log.ChangeSummary;
+
+            var handoff = log.OldCustodianId != log.NewCustodianId;
+            var moved = log.OldRoomId != log.NewRoomId;
+            if (handoff && moved) return "Custodian handoff and room relocation";
+            if (handoff) return "Custodian handoff";
+            if (moved) return "Room relocation";
+            return generic ? "Legacy record: change details unavailable"
+                : "Assignment confirmed (same room and custodian)";
+        }
+
+        private static string StatusLabel(LifecycleState state) =>
+            state switch
+            {
+                LifecycleState.InMaintenance => "In Repair Loop",
+                LifecycleState.Depreciated => "Fully Depreciated",
+                _ => state.ToString()
+            };
 
         private static string GetRoomName(int roomId) => roomId switch
         {
@@ -364,7 +386,7 @@ namespace CentraLog.Infrastructure.Services
         {
             1 => "Custodian #1 (Systems Lead)",
             2 => "Custodian #2 (Network Admin)",
-            _ => $"Handler #{custodianId}"
+            _ => $"Custodian #{custodianId}"
         };
 
         public async Task<DepreciationLedgerReportDto> GetDepreciationLedgerReportAsync(CancellationToken cancellationToken = default)
@@ -438,6 +460,9 @@ namespace CentraLog.Infrastructure.Services
                         throw new InvalidOperationException($"Relational database mismatch: Asset ID {assetId} is flagged InMaintenance, but no open log profile exists.");
                     }
 
+                    if (dto.TargetState == LifecycleState.InMaintenance)
+                        throw new InvalidOperationException("Resolution must end the repair.");
+                    if (dto.TargetState == LifecycleState.Disposed) asset.IsStickerQueued = false;
                     activeLog.EndTime = timestamp;
                     activeLog.ResolutionNotes = dto.ResolutionNotes.Trim();
                     activeLog.RepairCost = dto.RepairCost;
@@ -456,7 +481,7 @@ namespace CentraLog.Infrastructure.Services
                         NewCustodianId = asset.CustodianId,
                         ModifiedByUserId = adminUserId,
                         Timestamp = timestamp,
-                        ChangeSummary = "Maintenance resolved"
+                        ChangeSummary = $"Maintenance resolved · Status: In Repair Loop → {StatusLabel(dto.TargetState)}"
                     };
 
                     await _context.AuditLogs.AddAsync(auditLog, cancellationToken);
@@ -464,6 +489,11 @@ namespace CentraLog.Infrastructure.Services
                     await transaction.CommitAsync(cancellationToken);
 
                     return true;
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    throw new InvalidOperationException("This repair was already resolved. Refresh the asset.");
                 }
                 catch (DbUpdateException)
                 {
@@ -627,7 +657,8 @@ namespace CentraLog.Infrastructure.Services
                         OldCustodianId = asset.CustodianId,
                         NewCustodianId = asset.CustodianId,
                         ModifiedByUserId = adminUserId,
-                        Timestamp = timestamp
+                        Timestamp = timestamp,
+                        ChangeSummary = "Inventory verified"
                     };
 
                     asset.UpdatedAt = timestamp;
@@ -718,7 +749,8 @@ namespace CentraLog.Infrastructure.Services
                         OldCustodianId = asset.CustodianId,
                         NewCustodianId = asset.CustodianId,
                         ModifiedByUserId = adminUserId,
-                        Timestamp = timestamp
+                        Timestamp = timestamp,
+                        ChangeSummary = "Status: Procured → Active"
                     };
 
                     await _context.AuditLogs.AddAsync(auditLog, cancellationToken);
