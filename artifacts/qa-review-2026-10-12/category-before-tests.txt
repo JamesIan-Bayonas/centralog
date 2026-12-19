@@ -1,0 +1,785 @@
+
+ RUN  v4.1.10 C:/Users/James Ian/Projects/Sir-Soi/CentraLog.API.Solution/centralog-ui
+
+stderr | src/components/__tests__/QAReports.spec.tsx > Partner QA reports #8, #9 and #10 > #9 opens the correct asset when two category actions have the same visible text
+An error occurred in the <App> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+
+····xxxxx
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/components/__tests__/QAReports.spec.tsx > Partner QA reports #8, #9 and #10 > #9 exposes an accessible category detail action for Manager and returns focus after dismissal
+ FAIL  src/components/__tests__/QAReports.spec.tsx > Partner QA reports #8, #9 and #10 > #9 exposes an accessible category detail action for InventoryStaff and returns focus after dismissal
+ FAIL  src/components/__tests__/QAReports.spec.tsx > Partner QA reports #8, #9 and #10 > #9 exposes an accessible category detail action for GeneralStaff and returns focus after dismissal
+TestingLibraryElementError: Unable to find role="button" and name "Workstations: open asset details for Thinkpad"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="app-viewport theme-dmc app-workspace"
+    >
+      <a
+        class="workspace-skip-link"
+        href="#workspace-content"
+      >
+        Skip to main content
+      </a>
+      <header
+        class="workspace-header"
+      >
+        <div
+          class="workspace-header-top"
+        >
+          <div
+            class="logo-section"
+          >
+            <div
+              class="icon-frame"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-package-check"
+                fill="none"
+                height="23"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="23"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M12 22V12"
+                />
+                <path
+                  d="m16 17 2 2 4-4"
+                />
+                <path
+                  d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                />
+                <path
+                  d="M3.29 7 12 12l8.71-5"
+                />
+                <path
+                  d="m7.5 4.27 8.997 5.148"
+                />
+              </svg>
+            </div>
+            <div>
+              <p
+                class="workspace-brand-name"
+              >
+                CentraLog
+                <span>
+                  .
+                </span>
+              </p>
+              <span
+                class="subtitle"
+              >
+                DMCCFI asset management
+              </span>
+            </div>
+          </div>
+          <button
+            aria-controls="workspace-navigation"
+            aria-expanded="false"
+            aria-label="Open navigation"
+            class="workspace-menu-toggle"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+            <span>
+              Menu
+            </span>
+          </button>
+        </div>
+        <div
+          class="workspace-navigation "
+          id="workspace-navigation"
+        >
+          <nav
+            aria-label="Workspace views"
+            class="workspace-primary-nav"
+          >
+            <button
+              aria-current="page"
+              class="workspace-nav-button is-active"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-layout-dashboard"
+                fill="none"
+                height="17"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="17"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="3"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="3"
+                />
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="12"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="16"
+                />
+              </svg>
+               Overview
+            </button>
+          </nav>
+          <div
+            class="workspace-utilities"
+          >
+            <button
+              class="workspace-utility-button"
+              title="Open Batch ...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="app-viewport theme-dmc app-workspace"
+    >
+      <a
+        class="workspace-skip-link"
+        href="#workspace-content"
+      >
+        Skip to main content
+      </a>
+      <header
+        class="workspace-header"
+      >
+        <div
+          class="workspace-header-top"
+        >
+          <div
+            class="logo-section"
+          >
+            <div
+              class="icon-frame"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-package-check"
+                fill="none"
+                height="23"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="23"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M12 22V12"
+                />
+                <path
+                  d="m16 17 2 2 4-4"
+                />
+                <path
+                  d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                />
+                <path
+                  d="M3.29 7 12 12l8.71-5"
+                />
+                <path
+                  d="m7.5 4.27 8.997 5.148"
+                />
+              </svg>
+            </div>
+            <div>
+              <p
+                class="workspace-brand-name"
+              >
+                CentraLog
+                <span>
+                  .
+                </span>
+              </p>
+              <span
+                class="subtitle"
+              >
+                DMCCFI asset management
+              </span>
+            </div>
+          </div>
+          <button
+            aria-controls="workspace-navigation"
+            aria-expanded="false"
+            aria-label="Open navigation"
+            class="workspace-menu-toggle"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+            <span>
+              Menu
+            </span>
+          </button>
+        </div>
+        <div
+          class="workspace-navigation "
+          id="workspace-navigation"
+        >
+          <nav
+            aria-label="Workspace views"
+            class="workspace-primary-nav"
+          >
+            <button
+              aria-current="page"
+              class="workspace-nav-button is-active"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-layout-dashboard"
+                fill="none"
+                height="17"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="17"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="3"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="3"
+                />
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="12"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="16"
+                />
+              </svg>
+               Overview
+            </button>
+          </nav>
+          <div
+            class="workspace-utilities"
+          >
+            <button
+              class="workspace-utility-button"
+              title="Open Batch ...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/__tests__/QAReports.spec.tsx:93:41
+     91|     setRole(role);
+     92|     render(<App />);
+     93|     const categoryButton = await screen.findByRole('button', { name: '…
+       |                                         ^
+     94|     expect(categoryButton).toHaveAttribute('type', 'button');
+     95|     expect(categoryButton).toHaveAttribute('aria-haspopup', 'dialog');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  src/components/__tests__/QAReports.spec.tsx > Partner QA reports #8, #9 and #10 > #9 exposes an accessible category detail action for SystemAdmin and returns focus after dismissal
+TestingLibraryElementError: Unable to find role="button" and name "Workstations: open asset details for Thinkpad"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="app-viewport theme-dmc app-workspace"
+    >
+      <a
+        class="workspace-skip-link"
+        href="#workspace-content"
+      >
+        Skip to main content
+      </a>
+      <header
+        class="workspace-header"
+      >
+        <div
+          class="workspace-header-top"
+        >
+          <div
+            class="logo-section"
+          >
+            <div
+              class="icon-frame"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-package-check"
+                fill="none"
+                height="23"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="23"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M12 22V12"
+                />
+                <path
+                  d="m16 17 2 2 4-4"
+                />
+                <path
+                  d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                />
+                <path
+                  d="M3.29 7 12 12l8.71-5"
+                />
+                <path
+                  d="m7.5 4.27 8.997 5.148"
+                />
+              </svg>
+            </div>
+            <div>
+              <p
+                class="workspace-brand-name"
+              >
+                CentraLog
+                <span>
+                  .
+                </span>
+              </p>
+              <span
+                class="subtitle"
+              >
+                DMCCFI asset management
+              </span>
+            </div>
+          </div>
+          <button
+            aria-controls="workspace-navigation"
+            aria-expanded="false"
+            aria-label="Open navigation"
+            class="workspace-menu-toggle"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+            <span>
+              Menu
+            </span>
+          </button>
+        </div>
+        <div
+          class="workspace-navigation "
+          id="workspace-navigation"
+        >
+          <nav
+            aria-label="Workspace views"
+            class="workspace-primary-nav"
+          >
+            <button
+              aria-current="page"
+              class="workspace-nav-button is-active"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-layout-dashboard"
+                fill="none"
+                height="17"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="17"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="3"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="3"
+                />
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="12"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="16"
+                />
+              </svg>
+               Overview
+            </button>
+            <button
+              class="workspace-nav-button "
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class[...
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="app-viewport theme-dmc app-workspace"
+    >
+      <a
+        class="workspace-skip-link"
+        href="#workspace-content"
+      >
+        Skip to main content
+      </a>
+      <header
+        class="workspace-header"
+      >
+        <div
+          class="workspace-header-top"
+        >
+          <div
+            class="logo-section"
+          >
+            <div
+              class="icon-frame"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-package-check"
+                fill="none"
+                height="23"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="23"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M12 22V12"
+                />
+                <path
+                  d="m16 17 2 2 4-4"
+                />
+                <path
+                  d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"
+                />
+                <path
+                  d="M3.29 7 12 12l8.71-5"
+                />
+                <path
+                  d="m7.5 4.27 8.997 5.148"
+                />
+              </svg>
+            </div>
+            <div>
+              <p
+                class="workspace-brand-name"
+              >
+                CentraLog
+                <span>
+                  .
+                </span>
+              </p>
+              <span
+                class="subtitle"
+              >
+                DMCCFI asset management
+              </span>
+            </div>
+          </div>
+          <button
+            aria-controls="workspace-navigation"
+            aria-expanded="false"
+            aria-label="Open navigation"
+            class="workspace-menu-toggle"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="lucide lucide-menu"
+              fill="none"
+              height="20"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              width="20"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 5h16"
+              />
+              <path
+                d="M4 12h16"
+              />
+              <path
+                d="M4 19h16"
+              />
+            </svg>
+            <span>
+              Menu
+            </span>
+          </button>
+        </div>
+        <div
+          class="workspace-navigation "
+          id="workspace-navigation"
+        >
+          <nav
+            aria-label="Workspace views"
+            class="workspace-primary-nav"
+          >
+            <button
+              aria-current="page"
+              class="workspace-nav-button is-active"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="lucide lucide-layout-dashboard"
+                fill="none"
+                height="17"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="17"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="3"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="3"
+                />
+                <rect
+                  height="9"
+                  rx="1"
+                  width="7"
+                  x="14"
+                  y="12"
+                />
+                <rect
+                  height="5"
+                  rx="1"
+                  width="7"
+                  x="3"
+                  y="16"
+                />
+              </svg>
+               Overview
+            </button>
+            <button
+              class="workspace-nav-button "
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class[...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/__tests__/QAReports.spec.tsx:93:41
+     91|     setRole(role);
+     92|     render(<App />);
+     93|     const categoryButton = await screen.findByRole('button', { name: '…
+       |                                         ^
+     94|     expect(categoryButton).toHaveAttribute('type', 'button');
+     95|     expect(categoryButton).toHaveAttribute('aria-haspopup', 'dialog');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  src/components/__tests__/QAReports.spec.tsx > Partner QA reports #8, #9 and #10 > #9 opens the correct asset when two category actions have the same visible text
+TestingLibraryElementError: Unable to find role="button" and name "Workstations: open asset details for Laboratory workstation"
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div />
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ src/components/__tests__/QAReports.spec.tsx:112:34
+    110|     } });
+    111|     render(<App />);
+    112|     fireEvent.click(await screen.findByRole('button', { name: 'Worksta…
+       |                                  ^
+    113|     expect(await screen.findByRole('heading', { name: 'Laboratory work…
+    114|     await waitFor(() => expect(assetApi.getAssetHistory).toHaveBeenCal…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯ Uncaught Exception ⎯⎯⎯⎯⎯
+TypeError: Cannot read properties of undefined (reading 'toLocaleString')
+ ❯ App src/App.tsx:402:147
+    400|             <section className="stats-container" aria-label="Asset sum…
+    401|               <div className="stat-card stat-card-primary">
+    402|                 <div className="stat-info"><span className="stat-label…
+       |                                                                                                                                                   ^
+    403|                 <div className="stat-icon-wrapper"><Package size={24} …
+    404|               </div>
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:25904:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:7662:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10166:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:11778:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:874:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:17641:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:17469:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:17450:11
+ ❯ performWorkOnRoot node_modules/react-dom/cjs/react-dom-client.development.js:16583:35
+
+This error originated in "src/components/__tests__/QAReports.spec.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The latest test that might've caused the error is "#9 opens the correct asset when two category actions have the same visible text". It might mean one of the following:
+- The error was thrown, while Vitest was running this test.
+- If the error occurred after the test had been completed, this was the last documented test before it was thrown.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 4 passed (9)
+     Errors  1 error
+   Start at  13:59:35
+   Duration  8.57s (transform 254ms, setup 180ms, import 615ms, tests 5.83s, environment 1.70s)
+

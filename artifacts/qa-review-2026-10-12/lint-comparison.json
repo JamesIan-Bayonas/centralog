@@ -1,0 +1,18 @@
+[
+  {
+    "file": "src/App.tsx",
+    "beforeErrors": 8,
+    "afterErrors": 8,
+    "beforeWarnings": 1,
+    "afterWarnings": 1,
+    "sameFindings": true
+  },
+  {
+    "file": "src/components/PropertyOverview.tsx",
+    "beforeErrors": 6,
+    "afterErrors": 6,
+    "beforeWarnings": 1,
+    "afterWarnings": 1,
+    "sameFindings": true
+  }
+]
