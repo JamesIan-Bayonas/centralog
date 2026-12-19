@@ -1,3 +1,4 @@
+import { roomLabel, custodianLabel } from '../services/assetLabels';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   assetApiEnriched, 
@@ -290,8 +291,8 @@ export const PropertyOverview: React.FC<PropertyOverviewProps> = ({ assetId, onB
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
               <UserCheck size={28} className="text-success" />
               <div>
-                <div style={{ fontWeight: 600, fontSize: '14px' }}>Custodian #{asset.custodianId}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Room Assignment: #{asset.roomId}</div>
+                <div style={{ fontWeight: 600, fontSize: '14px' }}>{custodianLabel(asset.custodianId)}</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{roomLabel(asset.roomId)}</div>
               </div>
             </div>
           </div>

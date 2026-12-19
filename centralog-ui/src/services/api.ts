@@ -195,10 +195,10 @@ export const DepreciationMethodMap: Record<number, string> = {
 
 export const LifecycleStateMap: Record<number, { label: string; color: string }> = {
   1: { label: 'Procured', color: 'var(--text-muted)' },
-  2: { label: 'Active Fleet', color: 'var(--clr-success)' },
-  3: { label: 'In Maintenance', color: 'var(--clr-warning)' },
+  2: { label: 'Active', color: 'var(--clr-success)' },
+  3: { label: 'In Repair Loop', color: 'var(--clr-warning)' },
   4: { label: 'Fully Depreciated', color: 'var(--accent)' },
-  5: { label: 'Disposed / Retired', color: 'var(--clr-danger)' }
+  5: { label: 'Disposed', color: 'var(--clr-danger)' }
 };
 
 // =========================================================================

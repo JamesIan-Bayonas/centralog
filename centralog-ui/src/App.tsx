@@ -1,10 +1,11 @@
 // centralog-ui/src/App.tsx
 
+import { roomLabel, custodianLabel } from './services/assetLabels';
 import { useState, useEffect, useRef } from 'react';
 import { api, assetApiEnriched, type Asset, type DashboardSummary, type PagedResult } from './services/api';
 import { useAuth } from './context/AuthContext';
 import { LoginPortal } from './components/LoginPortal'; 
-import { Search, ShieldAlert, CheckCircle, RotateCw, PackageCheck, Package, Trash2, Layers, MapPin, Hash, DollarSign, ArrowLeftRight, Wrench, LogOut, UserCheck, Upload, Image as ImageIcon, X, RotateCcw, Tag, ClipboardList, Menu, LayoutDashboard, Sun, Moon, Leaf } from 'lucide-react';
+import { Search, ShieldAlert, CheckCircle, RotateCw, PackageCheck, Package, Trash2, Layers, MapPin, Hash, PhilippinePeso, ArrowLeftRight, Wrench, LogOut, UserCheck, Upload, Image as ImageIcon, X, RotateCcw, Tag, ClipboardList, Menu, LayoutDashboard, Sun, Moon, Leaf } from 'lucide-react';
 import { CentraLogMark } from './components/CentraLogMark';
 import './App.css';
 import { AssetDetailSidebar } from './components/AssetDetailSidebar';
@@ -262,12 +263,13 @@ function App() {
     window.print();
   };
 
-  const getStatusBadge = (state: number, flagged: boolean, isTemporary?: boolean) => {
-    if (flagged) return <span className="status-badge status-danger">Urgent Alert</span>;
+  const getStatusBadge = (state: number, flagged: boolean, isTemporary?: boolean): React.ReactNode => {
+    if (flagged && state !== 5) return <>{getStatusBadge(state, false)} <span className="status-badge status-danger">Urgent Alert</span></>;
     if (isTemporary) return <span className="status-badge status-warning" style={{ border: '1px dashed var(--clr-warning)' }}>Sandbox (Auto-Clears)</span>;
     switch (state) {
-      case 2: return <span className="status-badge status-success">Active Fleet</span>;
+      case 2: return <span className="status-badge status-success">Active</span>;
       case 3: return <span className="status-badge status-warning">In Repair Loop</span>;
+      case 4: return <span className="status-badge status-neutral">Fully Depreciated</span>;
       case 5: return <span className="status-badge status-danger">Disposed</span>;
       default: return <span className="status-badge status-neutral">Procured</span>;
     }
@@ -340,7 +342,7 @@ function App() {
                 className={`workspace-nav-button ${accountantTab === 'ledger' ? 'is-active' : ''}`}
                 aria-current={accountantTab === 'ledger' ? 'page' : undefined}
               >
-                <DollarSign size={17} aria-hidden="true" /> Financial ledger
+                <PhilippinePeso size={17} aria-hidden="true" /> Financial ledger
               </button>
             )}
             {hasClearance(['Accountant', 'SystemAdmin']) && (
@@ -414,7 +416,7 @@ function App() {
                 <div className="stat-icon-wrapper"><CheckCircle size={24} aria-hidden="true" /></div>
               </div>
               <div className="stat-card stat-card-maintenance">
-                <div className="stat-info"><span className="stat-label">In maintenance</span><span className="stat-number">{summary.inMaintenanceCount.toLocaleString()}</span></div>
+                <div className="stat-info"><span className="stat-label">In Repair Loop</span><span className="stat-number">{summary.inMaintenanceCount.toLocaleString()}</span></div>
                 <div className="stat-icon-wrapper"><Wrench size={24} aria-hidden="true" /></div>
               </div>
               <div className="stat-card stat-card-alert">
@@ -423,7 +425,7 @@ function App() {
               </div>
               <div className="stat-card stat-card-value">
                 <div className="stat-info"><span className="stat-label">Total asset value</span><span className="stat-number">₱{summary.totalSystemValue.toLocaleString()}</span></div>
-                <div className="stat-icon-wrapper"><DollarSign size={24} aria-hidden="true" /></div>
+                <div className="stat-icon-wrapper"><PhilippinePeso size={24} aria-hidden="true" /></div>
               </div>
             </section>
           )}
@@ -787,7 +789,7 @@ function App() {
                       <td>
                         <div className="asset-meta-cell">
                           <button type="button" className="asset-name-button" onClick={(e) => { e.stopPropagation(); setActiveInspectedAsset(asset); }}>{asset.name}</button>
-                          <span className="asset-secondary-tag">Custodian #{asset.custodianId}</span>
+                          <span className="asset-secondary-tag">{custodianLabel(asset.custodianId)}</span>
                         </div>
                       </td>
                       <td>
@@ -803,7 +805,7 @@ function App() {
                         </button>
                       </td>
                       <td className="price-text mono">₱{asset.procurementCost.toLocaleString()}</td>
-                      <td><span className="location-text mono">Room #{asset.roomId}</span></td>
+                      <td><span className="location-text mono">{roomLabel(asset.roomId)}</span></td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <div className="inventory-status-actions">
                           {getStatusBadge(asset.lifecycleState, asset.isMaintenanceFlagged)}
