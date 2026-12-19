@@ -46,6 +46,7 @@ namespace CentraLog.Infrastructure.Services
             decimal totalRecordedSystemValue = assets.Where(asset => asset.LifecycleState != LifecycleState.Disposed)
                 .Sum(asset => asset.ProcurementCost);
 
+            var now = DateTime.UtcNow;
             var distribution = assets
                 .GroupBy(a => a.CategoryTag)
                 .ToDictionary(g => g.Key, g => g.Count());
@@ -59,7 +60,8 @@ namespace CentraLog.Infrastructure.Services
                 // conditions. Keep each count separate so the dashboard labels are
                 // unambiguous and an asset matching both conditions is visible in both.
                 InMaintenanceCount = assets.Count(a => a.LifecycleState == LifecycleState.InMaintenance),
-                UrgentAlertCount = assets.Count(a => a.IsMaintenanceFlagged),
+                UrgentAlertCount = assets.Count(a => a.LifecycleState != LifecycleState.Disposed &&
+                    (a.IsMaintenanceFlagged || (a.LifecycleState == LifecycleState.InMaintenance && a.NextServiceDate <= now))),
                 DisposedCount = assets.Count(a => a.LifecycleState == LifecycleState.Disposed),
                 CategoryDistribution = distribution
             };
