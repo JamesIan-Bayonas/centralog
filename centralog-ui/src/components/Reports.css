@@ -181,3 +181,7 @@
   .audit-table td { padding: 5px !important; color: #000 !important; background: #fff !important; white-space: normal !important; }
   .report-status { color: #000 !important; background: #fff !important; }
 }
+
+.audit-search label.report-filter-field { flex: 1 1 150px; }
+.audit-search :is(select, input) { min-width: 0; max-width: 100%; }
+.audit-table td { overflow-wrap: anywhere; }

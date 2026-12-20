@@ -1,3 +1,4 @@
+import { roomLabel, custodianLabel } from '../services/assetLabels';
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   assetApiEnriched, 
@@ -290,8 +291,8 @@ export const PropertyOverview: React.FC<PropertyOverviewProps> = ({ assetId, onB
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
               <UserCheck size={28} className="text-success" />
               <div>
-                <div style={{ fontWeight: 600, fontSize: '14px' }}>Custodian #{asset.custodianId}</div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Room Assignment: #{asset.roomId}</div>
+                <div style={{ fontWeight: 600, fontSize: '14px' }}>{custodianLabel(asset.custodianId)}</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{roomLabel(asset.roomId)}</div>
               </div>
             </div>
           </div>
@@ -336,10 +337,10 @@ export const PropertyOverview: React.FC<PropertyOverviewProps> = ({ assetId, onB
                 <ClipboardCheck size={18} style={{ color: 'var(--clr-warning)' }} />
               </button>
 
-              <button type="button" onClick={handleToggleQueue} className={`property-action-tile ${asset.isStickerQueued ? 'is-queued' : ''}`} aria-pressed={asset.isStickerQueued}>
+              <button type="button" disabled={asset.lifecycleState === 5} onClick={handleToggleQueue} className={`property-action-tile ${asset.isStickerQueued ? 'is-queued' : ''}`} aria-pressed={asset.isStickerQueued}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: '13px' }}>{asset.isStickerQueued ? 'Queued for Printing' : 'Add To My Sticker Queue'}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Add to my sticker queue for printing</div>
+                  <div style={{ fontWeight: 600, fontSize: '13px' }}>{asset.lifecycleState === 5 ? 'Disposed' : asset.isStickerQueued ? 'Queued for Printing' : 'Add To My Sticker Queue'}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{asset.lifecycleState === 5 ? 'Printing unavailable' : 'Add to my sticker queue for printing'}</div>
                 </div>
                 <Tag size={18} style={{ color: 'var(--accent)' }} />
               </button>

@@ -289,3 +289,42 @@ describe('Partner QA reports #8, #9 and #10', () => {
     await waitFor(() => expect(assetApi.getAssetHistory).toHaveBeenCalledWith(41));
   });
 });
+
+describe('December partner QA', () => {
+  it('combines inclusive local dates with operator and exports just those entries', async () => {
+    setRole('Accountant');
+    const entry = { ...maintenanceEvent, assetId: 29, assetName: 'Router, "A"', timestamp: new Date(2026, 10, 20, 23, 59).toISOString() };
+    vi.spyOn(assetApiEnriched, 'getAuditLog').mockResolvedValue([entry,
+      { ...entry, logId: 2, operatorUsername: 'admin' },
+      { ...entry, logId: 3, timestamp: new Date(2026, 10, 21).toISOString() }]);
+    render(<AuditLogReport />);
+    fireEvent.change(await screen.findByLabelText('From'), { target: { value: '2026-11-20' } });
+    fireEvent.change(screen.getByLabelText('Through'), { target: { value: '2026-11-20' } });
+    fireEvent.change(screen.getByLabelText('Performed by'), { target: { value: 'qa' } });
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 entries');
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByText('Export CSV'));
+    const csv = await (create.mock.calls[0][0] as Blob).text();
+    expect(csv.split('\r\n')).toHaveLength(2);
+    expect(csv).toContain('Router, ""A""');
+    expect(csv).not.toContain('admin');
+  });
+
+  it('opens the urgent list and submits inventory filters together', async () => {
+    vi.mocked(api.get).mockImplementation(async url => ({ data: url.includes('summary') ? {
+      totalAssetCount: 1, totalSystemValue: 1, activeCount: 0, inMaintenanceCount: 1,
+      urgentAlertCount: 1, urgentAssets: [{ assetId: 29, name: 'Router', reason: 'In Repair Loop', dueUtc: '2026-01-01T00:00:00Z' }]
+    } : { items: [asset] } }));
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /Urgent alerts/ }));
+    expect(screen.getByText(/#29 Router.*overdue/)).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: '3' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Inventory category' }), { target: { value: 'Workstations' } });
+    fireEvent.change(screen.getByLabelText('Search assets by name or category'), { target: { value: 'Think' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(api.get).toHaveBeenCalledWith('/assets/search', { params: {
+      searchTerm: 'Think', categoryTag: 'Workstations', lifecycleState: '3', pageNumber: 1, pageSize: 20
+    } }));
+  });
+});
