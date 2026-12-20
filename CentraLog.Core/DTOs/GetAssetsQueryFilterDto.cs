@@ -11,7 +11,7 @@
         // Optional filter to look up assets assigned to a single person
         public int? CustodianId { get; set; }
 
-        // Optional filter to check item health state (1 = Active, 2 = InRepair, 3 = Decommissioned)
+        public string? CategoryTag { get; set; }
         public int? LifecycleState { get; set; }
 
         // --- Server-Side Pagination Variables ---

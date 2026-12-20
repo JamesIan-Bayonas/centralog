@@ -60,6 +60,8 @@ namespace CentraLog.Infrastructure.BackgroundServices
                 .Where(a => a.NextServiceDate.HasValue
                          && a.NextServiceDate.Value <= currentTime
                          && !a.IsMaintenanceFlagged
+                         // A completed repair satisfies this service date until the date advances.
+                         && !context.MaintenanceLogs.Any(m => m.AssetId == a.Id && m.EndTime >= a.NextServiceDate)
                          && a.LifecycleState != LifecycleState.InMaintenance
                          && a.LifecycleState != LifecycleState.Disposed)
                 .ToListAsync(cancellationToken);

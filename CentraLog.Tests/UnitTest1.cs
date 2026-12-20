@@ -11,6 +11,79 @@ namespace CentraLog.Tests
 {
     public class DashboardSummaryTests
     {
+        private static ApplicationDbContext NewDatabase() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
+
+        [Fact]
+        public async Task DisposalKeepsHistoryButExcludesValueAndStickers()
+        {
+            await using var db = NewDatabase();
+            var service = new AssetService(db);
+            var retired = new Asset { Id = 35, ProcurementCost = 24000, IsStickerQueued = true };
+            db.Assets.AddRange(retired, new Asset { Id = 31, ProcurementCost = 500, IsStickerQueued = true });
+            await db.SaveChangesAsync();
+            await service.DisposeAssetAsync(35, new DisposeAssetCommandDto(), 1);
+            Assert.False(retired.IsStickerQueued);
+            Assert.Equal(500m, (await service.GetDashboardSummaryAsync()).TotalSystemValue);
+            var report = await service.GetDepreciationLedgerReportAsync();
+            Assert.Equal(2, report.Rows.Count);
+            Assert.Equal(24500m, report.TotalHistoricalCost);
+            Assert.Equal(report.Rows.Single(r => r.AssetId == 31).CurrentBookValue, report.TotalCurrentBookValue);
+            retired.IsStickerQueued = true;
+            await db.SaveChangesAsync();
+            Assert.Equal(31, Assert.Single(await service.GetStickerQueueAsync()).Id);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ToggleStickerQueueAsync(35));
+        }
+
+        [Fact]
+        public async Task OverdueRepairAppearsOnceUntilResolved()
+        {
+            await using var db = NewDatabase();
+            var service = new AssetService(db);
+            db.Assets.Add(new Asset { Id = 29, LifecycleState = LifecycleState.Active,
+                NextServiceDate = DateTime.UtcNow.AddDays(-5), IsMaintenanceFlagged = true });
+            await db.SaveChangesAsync();
+            await service.InitiateMaintenanceAsync(29, new InitiateMaintenanceCommandDto { IssueDescription = "Fan" }, 1);
+            var summary = await service.GetDashboardSummaryAsync();
+            Assert.Equal(1, summary.UrgentAlertCount);
+            Assert.Equal(29, Assert.Single(summary.UrgentAssets).AssetId);
+            var resolution = new MaintenanceActionRequestDto { ResolutionNotes = "Replaced" };
+            await service.ResolveMaintenanceActionAsync(29, resolution, 1);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ResolveMaintenanceActionAsync(29, resolution, 2));
+            Assert.Equal(0, (await service.GetDashboardSummaryAsync()).UrgentAlertCount);
+            Assert.Single((await service.GetAuditLogAsync()).Where(e => e.ChangeSummary.StartsWith("Maintenance resolved")));
+        }
+
+        [Fact]
+        public async Task SearchCombinesFiltersBeforePaging()
+        {
+            await using var db = NewDatabase();
+            db.Assets.AddRange(Enumerable.Range(1, 25).Select(id => new Asset { Id = id, Name = "Router", CategoryTag = "Network" }));
+            db.Assets.Add(new Asset { Id = 29, Name = "Router", CategoryTag = "Network", LifecycleState = LifecycleState.InMaintenance });
+            await db.SaveChangesAsync();
+            var service = new AssetService(db);
+            var filter = new GetAssetsQueryFilterDto { LifecycleState = 3, CategoryTag = "Network", SearchTerm = "Net" };
+            Assert.Equal(29, Assert.Single((await service.GetFilteredAssetsAsync(filter)).Items).Id);
+            filter.SearchTerm = "Printer";
+            Assert.Empty((await service.GetFilteredAssetsAsync(filter)).Items);
+        }
+
+        [Fact]
+        public async Task AuditSeparatesMovesAndShowsPreviousValues()
+        {
+            await using var db = NewDatabase();
+            var service = new AssetService(db);
+            var asset = new Asset { Id = 30, Name = "Printer", RoomId = 101, CustodianId = 1 };
+            db.Assets.Add(asset);
+            await db.SaveChangesAsync();
+            await service.UpdateCustodianAssignmentAsync(30, new UpdateCustodianCommandDto { NewRoomId = 202, NewCustodianId = 1 }, 1);
+            await service.UpdatePropertyAsync(30, new UpdatePropertyCommandDto { Name = "Printer Epson", AcquisitionDate = asset.AcquisitionDate }, 1);
+            var entries = await service.GetAuditLogAsync();
+            Assert.Contains(entries, e => e.ChangeSummary == "Room relocation");
+            Assert.Contains(entries, e => e.ChangeSummary.Contains("Printer → Printer Epson"));
+        }
+
         [Fact]
         public async Task GetDashboardSummary_UsesRecordedProcurementValueAndRemainsStable()
         {
@@ -112,7 +185,7 @@ namespace CentraLog.Tests
 
         [Theory]
         [InlineData("Maintenance resolved", "Maintenance resolved")]
-        [InlineData("  ", "Asset record changed")]
+        [InlineData("  ", "Legacy record: change details unavailable")]
         public async Task GetAssetHistory_ReturnsTheRecordedAuditSummary(string recordedSummary, string expectedSummary)
         {
             var options = new DbContextOptionsBuilder<ApplicationDbContext>()
@@ -169,7 +242,7 @@ namespace CentraLog.Tests
 
             var started = Assert.Single((await service.GetAssetHistoryAsync(asset.Id)).TimelineEntries);
             var maintenance = Assert.Single(await context.MaintenanceLogs.ToListAsync());
-            Assert.Equal("Maintenance started", started.ChangeSummary);
+            Assert.Equal("Maintenance started · Status: Active → In Repair Loop", started.ChangeSummary);
             Assert.Equal(maintenance.StartTime, started.Timestamp);
             Assert.Equal(7, started.ModifiedByUserId);
             Assert.Equal(asset.RoomId, started.OldRoomId);
@@ -190,7 +263,7 @@ namespace CentraLog.Tests
 
             var history = (await service.GetAssetHistoryAsync(asset.Id)).TimelineEntries.OrderBy(entry => entry.LogId).ToArray();
             var audit = (await service.GetAuditLogAsync()).OrderBy(entry => entry.LogId).ToArray();
-            Assert.Equal(new[] { "Maintenance started", "Maintenance resolved" }, history.Select(entry => entry.ChangeSummary));
+            Assert.Equal(new[] { "Maintenance started · Status: Active → In Repair Loop", "Maintenance resolved · Status: In Repair Loop → Active" }, history.Select(entry => entry.ChangeSummary));
             Assert.Equal(history.Select(entry => (entry.LogId, entry.ChangeSummary, entry.Timestamp)),
                 audit.Select(entry => (entry.LogId, entry.ChangeSummary, entry.Timestamp)));
             Assert.Equal(maintenance.EndTime!.Value, history[1].Timestamp);

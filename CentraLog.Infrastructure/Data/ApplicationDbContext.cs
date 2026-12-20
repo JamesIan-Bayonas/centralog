@@ -67,6 +67,7 @@ namespace CentraLog.Infrastructure.Data
                 entity.ToTable("maintenancelogs"); // Enforces explicit lowercase name match
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.StartTime).IsRequired();
+                entity.Property(e => e.EndTime).IsConcurrencyToken();
                 entity.Property(e => e.RepairCost).HasColumnType("decimal(18,2)");
                 entity.Property(e => e.ResolutionNotes).HasMaxLength(1000);
             });
