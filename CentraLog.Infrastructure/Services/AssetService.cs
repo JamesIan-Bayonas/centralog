@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -389,17 +389,53 @@ namespace CentraLog.Infrastructure.Services
                 _ => state.ToString()
             };
 
-        private static string AuditValue(object? value)
+        private static string AuditValue(object? value) => value switch
         {
-            var text = value switch
+            DateTime date => date.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF"),
+            null or "" => "(blank)",
+            _ => value.ToString() ?? "(blank)"
+        };
+
+        private static string AuditChange(string label, string before, string after)
+        {
+            // Reserve space for the row heading, field label and separator in ChangeSummary.
+            const int pairBudget = 440;
+            if (before.Length + after.Length <= pairBudget)
+                return $"{label}: {before} → {after}";
+
+            int first = 0;
+            while (first < before.Length && first < after.Length && before[first] == after[first])
+                first++;
+
+            // Use the same context on both sides, including changes near the end of long values.
+            int start = Math.Max(0, first - 48);
+            if (start > 0 && char.IsLowSurrogate(before[start])) start--;
+            string Excerpt(string text)
             {
-                DateTime date => date.ToString("yyyy-MM-dd HH:mm:ss"),
-                null or "" => "(blank)",
-                _ => value.ToString() ?? "(blank)"
-            };
-            if (text.Length <= 48) return text;
-            var length = char.IsHighSurrogate(text[43]) ? 43 : 44;
-            return text[..length] + "…";
+                int end = Math.Min(text.Length, start + 200);
+                if (end < text.Length && char.IsHighSurrogate(text[end - 1])) end--;
+                return (start > 0 ? "…" : "") + text[start..end] + (end < text.Length ? "…" : "");
+            }
+
+            return $"{label}: {Excerpt(before)} → {Excerpt(after)}";
+        }
+
+        private static IEnumerable<string> AuditSummaries(IEnumerable<string> changes)
+        {
+            const string heading = "Asset details updated: ";
+            const int columnLimit = 500;
+            string row = heading;
+            foreach (var change in changes)
+            {
+                if (row.Length + 2 + change.Length > columnLimit)
+                {
+                    yield return row;
+                    row = heading;
+                }
+                if (row.Length > heading.Length) row += "; ";
+                row += change;
+            }
+            if (row.Length > heading.Length) yield return row;
         }
 
         private static string GetRoomName(int roomId) => roomId switch
@@ -555,7 +591,7 @@ namespace CentraLog.Infrastructure.Services
             void Track(string label, object? before, object? after)
             {
                 if (!Equals(before, after))
-                    changedFields.Add($"{label}: {AuditValue(before)} → {AuditValue(after)}");
+                    changedFields.Add(AuditChange(label, AuditValue(before), AuditValue(after)));
             }
             Track("Hardware name", asset.Name, dto.Name);
             Track("Property number", asset.PropertyNumber, dto.PropertyNumber ?? "");
@@ -579,7 +615,7 @@ namespace CentraLog.Infrastructure.Services
             asset.UpdatedAt = timestamp;
 
             // Keep complete field pairs within the 500-character audit column.
-            foreach (var group in changedFields.Chunk(4))
+            foreach (var summary in AuditSummaries(changedFields))
             {
                 await _context.AuditLogs.AddAsync(new AuditLog
                 {
@@ -590,7 +626,7 @@ namespace CentraLog.Infrastructure.Services
                     NewCustodianId = asset.CustodianId,
                     ModifiedByUserId = adminUserId,
                     Timestamp = timestamp,
-                    ChangeSummary = $"Asset details updated: {string.Join("; ", group)}"
+                    ChangeSummary = summary
                 }, cancellationToken);
             }
 

@@ -15,6 +15,56 @@ namespace CentraLog.Tests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning)).Options);
 
+        [Theory]
+        [InlineData(50, 0)]
+        [InlineData(600, 700)]
+        [InlineData(0, 800)]
+        public async Task AuditShowsChangedTextEvenWhenThePrefixOrSuffixIsLong(int prefix, int suffix)
+        {
+            await using var db = NewDatabase();
+            var start = new string('A', prefix);
+            var end = new string('Z', suffix);
+            var asset = new Asset { Id = 30, Name = "Printer", Description = start + "earlier" + end };
+            db.Assets.Add(asset);
+            await db.SaveChangesAsync();
+            var service = new AssetService(db);
+            await service.UpdatePropertyAsync(30, new UpdatePropertyCommandDto
+            {
+                Name = asset.Name, AcquisitionDate = asset.AcquisitionDate, Description = start + "later" + end
+            }, 1);
+            var entry = Assert.Single(await service.GetAuditLogAsync());
+            Assert.Contains("Description:", entry.ChangeSummary);
+            Assert.Contains("earlier", entry.ChangeSummary);
+            Assert.Contains("later", entry.ChangeSummary);
+            Assert.True(entry.ChangeSummary.Length <= 500);
+            Assert.Equal(entry.ChangeSummary, Assert.Single((await service.GetAssetHistoryAsync(30)).TimelineEntries).ChangeSummary);
+        }
+
+        [Fact]
+        public async Task AuditKeepsMultipleLongChangesWithinStorageLimit()
+        {
+            await using var db = NewDatabase();
+            var prefix = new string('x', 350);
+            var asset = new Asset { Id = 30, Name = "Printer", Description = prefix + "old",
+                ImageUrl = prefix + "before", SerialNumber = "ABC" };
+            db.Assets.Add(asset);
+            await db.SaveChangesAsync();
+            var service = new AssetService(db);
+            await service.UpdatePropertyAsync(30, new UpdatePropertyCommandDto
+            {
+                Name = "Printer Epson", AcquisitionDate = asset.AcquisitionDate,
+                Description = prefix + "new", ImageUrl = prefix + "after", SerialNumber = "XYZ",
+                ProcurementCost = 9000
+            }, 1);
+            var entries = await service.GetAuditLogAsync();
+            Assert.All(entries, entry => Assert.InRange(entry.ChangeSummary.Length, 1, 500));
+            Assert.Contains(entries, e => e.ChangeSummary.Contains("old") && e.ChangeSummary.Contains("new"));
+            Assert.Contains(entries, e => e.ChangeSummary.Contains("before") && e.ChangeSummary.Contains("after"));
+            var text = string.Join(" ", entries.Select(e => e.ChangeSummary));
+            foreach (var label in new[] { "Hardware name:", "Serial number:", "Procurement cost:", "Image:", "Description:" })
+                Assert.Equal(2, text.Split(label).Length);
+        }
+
         [Fact]
         public async Task DisposalKeepsHistoryButExcludesValueAndStickers()
         {
