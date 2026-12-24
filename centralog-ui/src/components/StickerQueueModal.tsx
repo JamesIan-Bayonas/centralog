@@ -1,3 +1,4 @@
+import { roomLabel, custodianLabel } from '../services/assetLabels';
 import React, { useEffect, useRef, useState } from 'react';
 import { assetApiEnriched, type Asset } from '../services/api';
 import { Printer, Tag, Trash2, X, RefreshCw } from 'lucide-react';
@@ -176,8 +177,8 @@ export const StickerQueueModal: React.FC<StickerQueueModalProps> = ({
 
                     {/* Bottom Row: Footer Placement Keys */}
                     <div className="sticker-card-footer">
-                      <span>ROOM: #{asset.roomId}</span>
-                      <span>CUSTODIAN: #{asset.custodianId}</span>
+                      <span>{roomLabel(asset.roomId)}</span>
+                      <span>{custodianLabel(asset.custodianId)}</span>
                       <span>ACQUIRED: {new Date(asset.acquisitionDate || asset.createdAt).toLocaleDateString()}</span>
                     </div>
 

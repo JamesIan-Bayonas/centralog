@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -46,10 +46,21 @@ namespace CentraLog.Infrastructure.Services
             decimal totalRecordedSystemValue = assets.Where(asset => asset.LifecycleState != LifecycleState.Disposed)
                 .Sum(asset => asset.ProcurementCost);
 
-            var now = DateTime.UtcNow;
             var distribution = assets
                 .GroupBy(a => a.CategoryTag)
                 .ToDictionary(g => g.Key, g => g.Count());
+
+            var now = DateTime.UtcNow;
+            var urgent = assets.Where(a => a.LifecycleState != LifecycleState.Disposed &&
+                    (a.IsMaintenanceFlagged ||
+                     (a.LifecycleState == LifecycleState.InMaintenance && a.NextServiceDate <= now)))
+                .OrderBy(a => a.NextServiceDate)
+                .Select(a => new UrgentAsset(a.Id, a.Name,
+                    a.LifecycleState == LifecycleState.InMaintenance
+                        ? "In Repair Loop" : "Service flagged",
+                    a.NextServiceDate is DateTime due && due <= now
+                        ? DateTime.SpecifyKind(due, DateTimeKind.Utc) : null))
+                .ToList();
 
             return new DashboardSummaryDto
             {
@@ -60,8 +71,7 @@ namespace CentraLog.Infrastructure.Services
                 // conditions. Keep each count separate so the dashboard labels are
                 // unambiguous and an asset matching both conditions is visible in both.
                 InMaintenanceCount = assets.Count(a => a.LifecycleState == LifecycleState.InMaintenance),
-                UrgentAlertCount = assets.Count(a => a.LifecycleState != LifecycleState.Disposed &&
-                    (a.IsMaintenanceFlagged || (a.LifecycleState == LifecycleState.InMaintenance && a.NextServiceDate <= now))),
+                UrgentAssets = urgent,
                 DisposedCount = assets.Count(a => a.LifecycleState == LifecycleState.Disposed),
                 CategoryDistribution = distribution
             };
@@ -243,11 +253,16 @@ namespace CentraLog.Infrastructure.Services
             var query = _context.Assets.AsQueryable();
             if (!string.IsNullOrEmpty(filter.SearchTerm))
             {
-                query = query.Where(a => a.Name.Contains(filter.SearchTerm));
+                query = query.Where(a => a.Name.Contains(filter.SearchTerm) || a.CategoryTag.Contains(filter.SearchTerm));
             }
 
+            if (filter.LifecycleState is int state)
+                query = query.Where(a => a.LifecycleState == (LifecycleState)state);
+            if (!string.IsNullOrEmpty(filter.CategoryTag))
+                query = query.Where(a => a.CategoryTag == filter.CategoryTag);
+
             int totalCount = await query.CountAsync(cancellationToken);
-            var items = await query.Skip((filter.PageNumber - 1) * filter.PageSize)
+            var items = await query.OrderBy(a => a.Id).Skip((filter.PageNumber - 1) * filter.PageSize)
                                    .Take(filter.PageSize)
                                    .ToListAsync(cancellationToken);
 
@@ -373,6 +388,55 @@ namespace CentraLog.Infrastructure.Services
                 LifecycleState.Depreciated => "Fully Depreciated",
                 _ => state.ToString()
             };
+
+        private static string AuditValue(object? value) => value switch
+        {
+            DateTime date => date.ToString("yyyy-MM-dd HH:mm:ss.FFFFFFF"),
+            null or "" => "(blank)",
+            _ => value.ToString() ?? "(blank)"
+        };
+
+        private static string AuditChange(string label, string before, string after)
+        {
+            // Reserve space for the row heading, field label and separator in ChangeSummary.
+            const int pairBudget = 440;
+            if (before.Length + after.Length <= pairBudget)
+                return $"{label}: {before} → {after}";
+
+            int first = 0;
+            while (first < before.Length && first < after.Length && before[first] == after[first])
+                first++;
+
+            // Use the same context on both sides, including changes near the end of long values.
+            int start = Math.Max(0, first - 48);
+            if (start > 0 && char.IsLowSurrogate(before[start])) start--;
+            string Excerpt(string text)
+            {
+                int end = Math.Min(text.Length, start + 200);
+                if (end < text.Length && char.IsHighSurrogate(text[end - 1])) end--;
+                return (start > 0 ? "…" : "") + text[start..end] + (end < text.Length ? "…" : "");
+            }
+
+            return $"{label}: {Excerpt(before)} → {Excerpt(after)}";
+        }
+
+        private static IEnumerable<string> AuditSummaries(IEnumerable<string> changes)
+        {
+            const string heading = "Asset details updated: ";
+            const int columnLimit = 500;
+            string row = heading;
+            foreach (var change in changes)
+            {
+                if (row.Length + 2 + change.Length > columnLimit)
+                {
+                    yield return row;
+                    row = heading;
+                }
+                if (row.Length > heading.Length) row += "; ";
+                row += change;
+            }
+            if (row.Length > heading.Length) yield return row;
+        }
 
         private static string GetRoomName(int roomId) => roomId switch
         {
@@ -524,15 +588,20 @@ namespace CentraLog.Infrastructure.Services
 
             var timestamp = DateTime.UtcNow;
             var changedFields = new List<string>();
-            if (asset.Name != dto.Name) changedFields.Add("hardware name");
-            if (asset.PropertyNumber != (dto.PropertyNumber ?? string.Empty)) changedFields.Add("property number");
-            if (asset.SerialNumber != (dto.SerialNumber ?? string.Empty)) changedFields.Add("serial number");
-            if (asset.AccountCategory != (dto.AccountCategory ?? string.Empty)) changedFields.Add("account category");
-            if (asset.CategoryTag != (dto.CategoryTag ?? string.Empty)) changedFields.Add("classification");
-            if (asset.ProcurementCost != dto.ProcurementCost) changedFields.Add("procurement cost");
-            if (asset.AcquisitionDate != (dto.AcquisitionDate ?? DateTime.UtcNow)) changedFields.Add("acquisition date");
-            if (asset.Description != (dto.Description ?? string.Empty)) changedFields.Add("description");
-            if (asset.ImageUrl != dto.ImageUrl) changedFields.Add("image");
+            void Track(string label, object? before, object? after)
+            {
+                if (!Equals(before, after))
+                    changedFields.Add(AuditChange(label, AuditValue(before), AuditValue(after)));
+            }
+            Track("Hardware name", asset.Name, dto.Name);
+            Track("Property number", asset.PropertyNumber, dto.PropertyNumber ?? "");
+            Track("Serial number", asset.SerialNumber, dto.SerialNumber ?? "");
+            Track("Account category", asset.AccountCategory, dto.AccountCategory ?? "");
+            Track("Classification", asset.CategoryTag, dto.CategoryTag ?? "");
+            Track("Procurement cost", asset.ProcurementCost, dto.ProcurementCost);
+            Track("Acquisition date", asset.AcquisitionDate, dto.AcquisitionDate ?? timestamp);
+            Track("Description", asset.Description, dto.Description ?? "");
+            Track("Image", asset.ImageUrl, dto.ImageUrl);
 
             asset.Name = dto.Name;
             asset.PropertyNumber = dto.PropertyNumber ?? string.Empty;
@@ -540,12 +609,13 @@ namespace CentraLog.Infrastructure.Services
             asset.AccountCategory = dto.AccountCategory ?? string.Empty;
             asset.CategoryTag = dto.CategoryTag ?? string.Empty;
             asset.ProcurementCost = dto.ProcurementCost;
-            asset.AcquisitionDate = dto.AcquisitionDate ?? DateTime.UtcNow;
+            asset.AcquisitionDate = dto.AcquisitionDate ?? timestamp;
             asset.Description = dto.Description ?? string.Empty;
             asset.ImageUrl = dto.ImageUrl;
             asset.UpdatedAt = timestamp;
 
-            if (changedFields.Count > 0)
+            // Keep complete field pairs within the 500-character audit column.
+            foreach (var summary in AuditSummaries(changedFields))
             {
                 await _context.AuditLogs.AddAsync(new AuditLog
                 {
@@ -556,7 +626,7 @@ namespace CentraLog.Infrastructure.Services
                     NewCustodianId = asset.CustodianId,
                     ModifiedByUserId = adminUserId,
                     Timestamp = timestamp,
-                    ChangeSummary = $"Asset details updated: {string.Join(", ", changedFields)}"
+                    ChangeSummary = summary
                 }, cancellationToken);
             }
 
